@@ -1,0 +1,220 @@
+{% extends 'base.html' %}
+
+{% block title %}Order #{{ order.id }} - eCommerce Store{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{% url 'home' %}">Home</a></li>
+                <li class="breadcrumb-item"><a href="{% url 'order_history' %}">My Orders</a></li>
+                <li class="breadcrumb-item active">Order #{{ order.id }}</li>
+            </ol>
+        </nav>
+        
+        <div class="card">
+            <div class="card-header">
+                <div class="d-flex justify-content-between align-items-center">
+                    <h3 class="mb-0">
+                        <i class="fas fa-receipt me-2"></i>Order #{{ order.id }}
+                    </h3>
+                    <span class="badge bg-{% if order.status == 'pending' %}warning{% elif order.status == 'processing' %}info{% elif order.status == 'shipped' %}primary{% elif order.status == 'delivered' %}success{% else %}danger{% endif %} fs-6">
+                        {{ order.get_status_display }}
+                    </span>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <h5>Order Information</h5>
+                        <ul class="list-unstyled">
+                            <li><strong>Order Date:</strong> {{ order.created_at|date:"F j, Y" }}</li>
+                            <li><strong>Order Time:</strong> {{ order.created_at|date:"g:i A" }}</li>
+                            <li><strong>Status:</strong> {{ order.get_status_display }}</li>
+                            <li><strong>Total Amount:</strong> ${{ order.total_amount }}</li>
+                            <li><strong>Items:</strong> {{ order.items.count }} item{{ order.items.count|pluralize }}</li>
+                        </ul>
+                    </div>
+                    <div class="col-md-6">
+                        <h5>Shipping Information</h5>
+                        <ul class="list-unstyled">
+                            <li><strong>Name:</strong> {{ order.first_name }} {{ order.last_name }}</li>
+                            <li><strong>Email:</strong> {{ order.email }}</li>
+                            <li><strong>Phone:</strong> {{ order.phone }}</li>
+                            <li><strong>Address:</strong></li>
+                            <li class="ms-3">{{ order.address }}</li>
+                        </ul>
+                    </div>
+                </div>
+                
+                <hr>
+                
+                <h5>Order Items</h5>
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Product</th>
+                                <th>Price</th>
+                                <th>Quantity</th>
+                                <th>Total</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in order.items.all %}
+                                <tr>
+                                    <td>
+                                        <div class="d-flex align-items-center">
+                                            {% if item.product.image %}
+                                                <img src="{{ item.product.image.url }}" 
+                                                     class="rounded me-3" 
+                                                     style="width: 60px; height: 60px; object-fit: cover;" 
+                                                     alt="{{ item.product.title }}">
+                                            {% else %}
+                                                <div class="bg-light rounded me-3 d-flex align-items-center justify-content-center" 
+                                                     style="width: 60px; height: 60px;">
+                                                    <i class="fas fa-image text-muted"></i>
+                                                </div>
+                                            {% endif %}
+                                            <div>
+                                                <h6 class="mb-0">{{ item.product.title }}</h6>
+                                                <small class="text-muted">SKU: #{{ item.product.id }}</small>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td>${{ item.price }}</td>
+                                    <td>{{ item.quantity }}</td>
+                                    <td><strong>${{ item.get_total_price }}</strong></td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                        <tfoot>
+                            <tr>
+                                <td colspan="3" class="text-end"><strong>Total:</strong></td>
+                                <td><strong>${{ order.total_amount }}</strong></td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+            <div class="card-footer">
+                <div class="row">
+                    <div class="col-md-6">
+                        <a href="{% url 'order_history' %}" class="btn btn-outline-secondary">
+                            <i class="fas fa-arrow-left me-2"></i>Back to Orders
+                        </a>
+                    </div>
+                    <div class="col-md-6 text-md-end">
+                        <a href="{% url 'home' %}" class="btn btn-primary">
+                            <i class="fas fa-shopping-bag me-2"></i>Continue Shopping
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Order Status Timeline -->
+        <div class="card mt-4">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-clock me-2"></i>Order Status Timeline
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="timeline">
+                    <div class="timeline-item">
+                        <div class="timeline-marker bg-success"></div>
+                        <div class="timeline-content">
+                            <h6>Order Placed</h6>
+                            <p class="text-muted mb-0">{{ order.created_at|date:"F j, Y g:i A" }}</p>
+                        </div>
+                    </div>
+                    
+                    {% if order.status != 'pending' %}
+                        <div class="timeline-item">
+                            <div class="timeline-marker bg-info"></div>
+                            <div class="timeline-content">
+                                <h6>Processing</h6>
+                                <p class="text-muted mb-0">Order is being processed</p>
+                            </div>
+                        </div>
+                    {% endif %}
+                    
+                    {% if order.status in 'shipped,delivered' %}
+                        <div class="timeline-item">
+                            <div class="timeline-marker bg-primary"></div>
+                            <div class="timeline-content">
+                                <h6>Shipped</h6>
+                                <p class="text-muted mb-0">Order has been shipped</p>
+                            </div>
+                        </div>
+                    {% endif %}
+                    
+                    {% if order.status == 'delivered' %}
+                        <div class="timeline-item">
+                            <div class="timeline-marker bg-success"></div>
+                            <div class="timeline-content">
+                                <h6>Delivered</h6>
+                                <p class="text-muted mb-0">Order has been delivered</p>
+                            </div>
+                        </div>
+                    {% endif %}
+                    
+                    {% if order.status == 'cancelled' %}
+                        <div class="timeline-item">
+                            <div class="timeline-marker bg-danger"></div>
+                            <div class="timeline-content">
+                                <h6>Cancelled</h6>
+                                <p class="text-muted mb-0">Order has been cancelled</p>
+                            </div>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.timeline {
+    position: relative;
+    padding-left: 30px;
+}
+
+.timeline::before {
+    content: '';
+    position: absolute;
+    left: 15px;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    background-color: #e9ecef;
+}
+
+.timeline-item {
+    position: relative;
+    margin-bottom: 30px;
+}
+
+.timeline-marker {
+    position: absolute;
+    left: -22px;
+    top: 0;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    border: 2px solid #fff;
+    box-shadow: 0 0 0 2px #e9ecef;
+}
+
+.timeline-content {
+    padding-left: 20px;
+}
+
+.timeline-content h6 {
+    margin-bottom: 5px;
+    font-weight: 600;
+}
+</style>
+{% endblock %} 

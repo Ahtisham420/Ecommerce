@@ -1,0 +1,83 @@
+{% extends 'base.html' %}
+
+{% block title %}My Orders - eCommerce Store{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <h2 class="mb-4">
+            <i class="fas fa-history me-2"></i>My Orders
+        </h2>
+        
+        {% if orders %}
+            <div class="row">
+                {% for order in orders %}
+                    <div class="col-lg-6 mb-4">
+                        <div class="card">
+                            <div class="card-header d-flex justify-content-between align-items-center">
+                                <h6 class="mb-0">
+                                    <i class="fas fa-receipt me-2"></i>Order #{{ order.id }}
+                                </h6>
+                                <span class="badge bg-{% if order.status == 'pending' %}warning{% elif order.status == 'processing' %}info{% elif order.status == 'shipped' %}primary{% elif order.status == 'delivered' %}success{% else %}danger{% endif %}">
+                                    {{ order.get_status_display }}
+                                </span>
+                            </div>
+                            <div class="card-body">
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <p class="mb-1"><strong>Date:</strong> {{ order.created_at|date:"M j, Y" }}</p>
+                                        <p class="mb-1"><strong>Total:</strong> ${{ order.total_amount }}</p>
+                                        <p class="mb-0"><strong>Items:</strong> {{ order.items.count }}</p>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <p class="mb-1"><strong>Name:</strong> {{ order.first_name }} {{ order.last_name }}</p>
+                                        <p class="mb-1"><strong>Email:</strong> {{ order.email }}</p>
+                                        <p class="mb-0"><strong>Phone:</strong> {{ order.phone }}</p>
+                                    </div>
+                                </div>
+                                
+                                <hr>
+                                
+                                <h6>Order Items:</h6>
+                                <ul class="list-unstyled">
+                                    {% for item in order.items.all|slice:":3" %}
+                                        <li class="mb-1">
+                                            <small>
+                                                {{ item.quantity }}x {{ item.product.title }} - ${{ item.get_total_price }}
+                                            </small>
+                                        </li>
+                                    {% endfor %}
+                                    {% if order.items.count > 3 %}
+                                        <li class="text-muted">
+                                            <small>... and {{ order.items.count|add:"-3" }} more item{{ order.items.count|add:"-3"|pluralize }}</small>
+                                        </li>
+                                    {% endif %}
+                                </ul>
+                            </div>
+                            <div class="card-footer">
+                                <div class="d-flex justify-content-between">
+                                    <a href="{% url 'order_detail' order.id %}" class="btn btn-outline-primary btn-sm">
+                                        <i class="fas fa-eye me-1"></i>View Details
+                                    </a>
+                                    <small class="text-muted">
+                                        {{ order.created_at|timesince }} ago
+                                    </small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="text-center py-5">
+                <i class="fas fa-shopping-bag fa-4x text-muted mb-3"></i>
+                <h3 class="text-muted">No orders yet</h3>
+                <p class="text-muted">You haven't placed any orders yet. Start shopping to see your order history here.</p>
+                <a href="{% url 'home' %}" class="btn btn-primary">
+                    <i class="fas fa-shopping-bag me-2"></i>Start Shopping
+                </a>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %} 
